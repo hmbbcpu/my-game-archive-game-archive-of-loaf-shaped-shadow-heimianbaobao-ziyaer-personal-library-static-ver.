@@ -1971,7 +1971,7 @@ function renderMaintBackupTab() {
       </div>
       <div class="maint-card">
         <h3>Static Site Export</h3>
-        <p>Generate a read-only GitHub Pages snapshot of all archived games, reviews, covers, and avatars in <code>static-site/</code>.</p>
+        <p>Sync a read-only GitHub Pages snapshot of all archived games, reviews, covers, and avatars directly to the Pages repository.</p>
         <label class="checkbox-inline"><input type="checkbox" data-static-summaries ${rd.staticIncludeSummaries ? 'checked' : ''} ${rd.staticExporting ? 'disabled' : ''}> Include game synopses</label>
         <div class="maint-card-actions"><button type="button" class="btn btn-primary btn-sm" data-sync-static-site ${rd.staticExporting || !rd.games.length ? 'disabled' : ''}>${icon('refresh', 'icon-sm')} ${rd.staticExporting ? 'Syncing…' : 'Sync Static Site'}</button></div>
       </div>
@@ -1982,7 +1982,7 @@ function renderMaintBackupTab() {
       <p><code>${esc(snapshot.path)}</code></p>
       <p>${rdFmt(snapshot.games)} games · ${rdFmt(snapshot.reviews)} reviews · ${rdFmt(snapshot.images)} images · ${rdFixed(snapshot.bytes / (1024 * 1024), 1)} MB</p>
       ${snapshot.skipped_covers || snapshot.skipped_avatars ? `<p>${rdFmt(snapshot.skipped_covers)} covers and ${rdFmt(snapshot.skipped_avatars)} avatars could not be copied.</p>` : ''}
-      <p>Copy the contents of this folder, including <code>.nojekyll</code>, to the root of your Pages repository.</p>
+      <p>Review changes in the Pages repository, then commit and push to publish on GitHub Pages.</p>
     </div>` : ''}
 
     <section class="section-block">
