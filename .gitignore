@@ -1,0 +1,25 @@
+# GitHub Pages: deny by default; allow only the public snapshot files.
+*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/app.js
+!/redesign.css
+!/LICENSE-OpenCC.txt
+!/assets/
+!/assets/fonts/
+!/assets/fonts/inter-latin.woff2
+!/frontend/
+!/frontend/icons.js
+!/frontend/search-utils.js
+!/frontend/review-format.js
+!/frontend/redesign.js
+!/data/
+!/data/library.json
+!/data/notes.json
+!/data/han_variants.json
+!/media/
+!/media/*.jpg
+!/media/*.png
+!/media/*.gif
+!/media/*.webp
