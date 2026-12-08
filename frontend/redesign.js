@@ -1160,7 +1160,7 @@ function renderDevHeroSection(dev, ctx) {
       </div>
       <div class="dev-detail-list">
         <div class="dev-detail-line">${esc(span)} <span class="dev-detail-lbl">/ active years</span></div>
-        <div class="dev-detail-line">${dev.maker_id ? `<a class="meta-mono" href="${esc(circleUrl)}" target="_blank" rel="noopener noreferrer">${esc(dev.maker_id)}</a>` : '<span style="color:var(--ink-muted)">—</span>'} <span class="dev-detail-lbl">/ catalog id</span></div>
+        <div class="dev-detail-line">${dev.maker_id ? `<a class="meta-mono" href="${esc(circleUrl)}" target="_blank" rel="noopener noreferrer">${esc(dev.maker_id)}</a>` : '<span style="color:var(--ink-muted)">—</span>'} <span class="dev-detail-lbl">/ maker id</span></div>
         <div class="dev-detail-line">${topTags.length ? topTags.map(({ tag }) => `<a href="${rdTagHref(tag.id)}">${esc(tag.name)}</a>`).join(', ') : '<span style="color:var(--ink-muted)">—</span>'} <span class="dev-detail-lbl">/ tags</span></div>
       </div>
       ${!rd.readonly && dev.notes ? `<div class="dev-notes-box">${esc(dev.notes)}</div>` : ''}
@@ -2539,13 +2539,13 @@ async function handleMaintAndEditorButtons(btn) {
       const m = res.metadata;
       rd.editPreview = m;
       rjInput.value = m.rj_code || rj;
-      if (m.game_name && !form.elements.GameName.value.trim()) form.elements.GameName.value = m.game_name;
-      if (m.developer && !form.elements.Developer.value.trim()) form.elements.Developer.value = m.developer;
-      if (m.release_date) form.elements.ReleaseDate.value = m.release_date;
-      if (m.release_year) form.elements.ReleaseYear.value = m.release_year;
-      if (m.work_type_label) form.elements.work_type_label.value = m.work_type_label;
-      if (m.series_name) form.elements.series_name.value = m.series_name;
-      if (m.summary && !form.elements.summary.value.trim()) form.elements.summary.value = m.summary;
+      if (m.game_name && form.elements.GameName && !form.elements.GameName.value.trim()) form.elements.GameName.value = m.game_name;
+      if (m.developer && form.elements.Developer && !form.elements.Developer.value.trim()) form.elements.Developer.value = m.developer;
+      if (m.release_date && form.elements.ReleaseDate) form.elements.ReleaseDate.value = m.release_date;
+      if (m.release_year && form.elements.ReleaseYear) form.elements.ReleaseYear.value = m.release_year;
+      if (m.work_type_label && form.elements.work_type_label) form.elements.work_type_label.value = m.work_type_label;
+      if (m.series_name && form.elements.series_name) form.elements.series_name.value = m.series_name;
+      if (m.summary && form.elements.summary && !form.elements.summary.value.trim()) form.elements.summary.value = m.summary;
       const box = rd$('rjPreviewBox');
       if (box) {
         box.hidden = false;
@@ -2746,11 +2746,11 @@ async function submitGameEditorForm(form) {
     },
     non_dl: Boolean(fd.get('non_dl')),
     score: String(fd.get('score') || '').trim(),
-    work_type_label: String(fd.get('work_type_label') || '').trim(),
-    series_name: String(fd.get('series_name') || '').trim(),
     summary: String(fd.get('summary') || '').trim(),
     custom_tag_ids: fd.getAll('custom_tag_id').map(Number),
   };
+  if (form.elements.work_type_label) payload.work_type_label = String(fd.get('work_type_label') || '').trim();
+  if (form.elements.series_name) payload.series_name = String(fd.get('series_name') || '').trim();
   if (!id && rd.editPreview && rd.editPreview.rj_code === rj) {
     payload.dlsite_metadata = rd.editPreview;
     if (rd.editPreview.rating_value != null && rd.editPreview.rating_count != null) {
