@@ -123,6 +123,12 @@ function rdDistinction(game) {
 
 const rdFmt = v => { const n = rdNum(v); return n === null ? '—' : n.toLocaleString('en-US'); };
 const rdFixed = (v, d = 2) => { const n = rdNum(v); return n === null ? '—' : n.toFixed(d); };
+function rdMakerProfileUrl(makerId) {
+  const id = String(makerId || '').trim().toUpperCase();
+  if (!id) return '';
+  const site = id.startsWith('VG') ? 'pro' : 'maniax';
+  return `https://www.dlsite.com/${site}/circle/profile/=/maker_id/${encodeURIComponent(id)}.html`;
+}
 function rdMean(values) {
   const nums = values.map(rdNum).filter(v => v !== null);
   return nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
@@ -805,7 +811,7 @@ function renderSearchView(params) {
       <span class="filter-meta">${rdFmt(games.length)} games · ${rdFmt(devs.length)} circles · ${rdFmt(tags.length)} tags</span>
     </div>
     <form class="search-hero-form" data-search-form>
-      <input type="search" name="q" value="${esc(q)}" placeholder="Search title, circle, RJ code, romaji / kana / kanji, tag, or creator..." aria-label="Search query">
+      <input type="search" name="q" value="${esc(q)}" placeholder="Search title, circle, RJ/VJ code, romaji / kana / kanji, tag, or creator..." aria-label="Search query">
       <input type="hidden" name="tab" value="${esc(tab === 'all' ? '' : tab)}">
       <button type="submit" class="btn btn-primary">${icon('search', 'icon-sm')} Search</button>
     </form>
@@ -976,9 +982,7 @@ function renderGameHeroPanels(game) {
 
 function renderGameDetailSidebar(game) {
   const dev = rd.developersById.get(game.developer_id);
-  const circleUrl = game.maker_id
-    ? `https://www.dlsite.com/maniax/circle/profile/=/maker_id/${encodeURIComponent(game.maker_id)}.html`
-    : '';
+  const circleUrl = rdMakerProfileUrl(game.maker_id);
   const fetchedDate = game.dlsite_fetched_at ? String(game.dlsite_fetched_at).slice(0, 10) : '';
 
   const infoRows = [];
@@ -1192,7 +1196,7 @@ function renderDeveloperView(id, params) {
   const creatorCount = new Map();
   allGames.forEach(g => Object.values(g.creators || {}).flat().forEach(c => { if (c) creatorCount.set(c, (creatorCount.get(c) || 0) + 1); }));
   const topCreators = [...creatorCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name);
-  const circleUrl = dev.maker_id ? `https://www.dlsite.com/maniax/circle/profile/=/maker_id/${encodeURIComponent(dev.maker_id)}.html` : '';
+  const circleUrl = rdMakerProfileUrl(dev.maker_id);
 
   const sort = params.get('sort') || 'date';
   const fRated = params.get('rated') || '', fAcc = params.get('acclaim') || '', fType = params.get('type') || '';
@@ -1741,7 +1745,7 @@ function renderEditView(params) {
   if (id && !existing) return '<div class="aoty-empty-box"><h1>Record Not Found</h1><a class="btn btn-primary" href="#home">Return Home</a></div>';
 
   const folderPrefill = params.get('folder') || '';
-  const rjMatch = folderPrefill.match(/(RJ(?:\d{6}|\d{8}))/i);
+  const rjMatch = folderPrefill.match(/((?:RJ|VJ)(?:\d{6}|\d{8}))/i);
   const g = existing || {
     rj_code: rjMatch ? rjMatch[1].toUpperCase() : '',
     game_name: folderPrefill ? folderPrefill.replace(/^\[[^\]]+\]\s*/, '').trim() : '',
@@ -1757,7 +1761,7 @@ function renderEditView(params) {
     <div class="page-title-bar">
       <div>
         <h1>${id ? 'Edit Game Record' : 'Add Game to Archive'}</h1>
-        <p class="page-subtitle">${id ? 'Manual edits are automatically protected from batch DLsite overwrites.' : 'Fetch DLsite metadata by RJ code or create a manual non-DLsite entry.'}</p>
+        <p class="page-subtitle">${id ? 'Manual edits are automatically protected from batch DLsite overwrites.' : 'Fetch DLsite metadata by RJ/VJ code or create a manual non-DLsite entry.'}</p>
       </div>
       <a class="btn btn-sm" href="${id ? rdGameHref(id) : '#maintenance'}">Cancel</a>
     </div>
@@ -1765,9 +1769,9 @@ function renderEditView(params) {
     <form data-game-editor-form data-game-id="${esc(id)}">
       <div class="edit-form-grid">
         <label class="field-label">
-          <span>RJ Catalog Code</span>
+          <span>DLsite Catalog Code (RJ / VJ)</span>
           <div style="display:flex;gap:6px">
-            <input class="field-input" name="RJCode" value="${esc(g.rj_code || '')}" placeholder="RJ01000000" data-rj-input>
+            <input class="field-input" name="RJCode" value="${esc(g.rj_code || '')}" placeholder="RJ01000000 / VJ01000000" data-rj-input>
             <button type="button" class="btn" data-preview-rj>${icon('refresh', 'icon-sm')} Preview DLsite</button>
           </div>
           <span class="field-hint">Leave blank if Non-DLsite is checked.</span>
@@ -2217,7 +2221,7 @@ function openReviewPickerModal() {
   };
   openModal(`<div>
     <h2 id="editorTitle" style="margin:0 0 10px;font-size:18px">Select a Game to Review</h2>
-    <input class="field-input" type="search" placeholder="Search title, circle, or RJ code..." data-picker-search aria-label="Search game to review">
+    <input class="field-input" type="search" placeholder="Search title, circle, or RJ/VJ code..." data-picker-search aria-label="Search game to review">
     <div data-picker-list style="margin-top:10px;max-height:340px;overflow-y:auto;border-top:1px solid var(--border-light)">${renderItems('')}</div>
   </div>`);
   rd$('editorBody')._renderPicker = renderItems;
@@ -2532,7 +2536,7 @@ async function handleMaintAndEditorButtons(btn) {
     const form = btn.closest('[data-game-editor-form]');
     const rjInput = form?.querySelector('[data-rj-input]');
     const rj = String(rjInput?.value || '').trim().toUpperCase();
-    if (!rj) { notice('Enter an RJ code first', true); return; }
+    if (!rj) { notice('Enter an RJ/VJ code first', true); return; }
     btn.disabled = true;
     try {
       const res = await rdApi('/api/dlsite/metadata', { method: 'POST', body: { rj_code: rj } });
