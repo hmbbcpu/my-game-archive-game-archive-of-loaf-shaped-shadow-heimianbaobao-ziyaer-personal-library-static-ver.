@@ -930,6 +930,7 @@ const CREATOR_ROLE_ORDER = ['created_by', 'scenario_by', 'illust_by', 'voice_by'
 
 function renderGameHeroPanels(game) {
   const id = game.id;
+  const coverRatio = game.cover_url && /^VJ/i.test(game.rj_code) ? 'auto' : '4x3';
   const { primary: primaryTags, secondary: secondaryTags } = rdSplitGameTags(game);
   const linkTags = list => list.map(t => `<a href="${rdTagHref(t.id)}">${esc(t.name)}</a>`).join(', ');
   const creators = game.creators || {};
@@ -953,7 +954,7 @@ function renderGameHeroPanels(game) {
 
   return `<section class="detail-hero-grid">
     <div class="detail-cover-col">
-      <div class="detail-cover-wrap">${renderCover(game, '4x3', false, false)}</div>
+      <div class="detail-cover-wrap">${renderCover(game, coverRatio, false, false)}</div>
       <div class="detail-cover-actions">
         ${game.dlsite_url ? `<a class="btn btn-sm" href="${esc(game.dlsite_url)}" target="_blank" rel="noopener noreferrer" title="Open on DLsite">${icon('external', 'icon-sm')} DLsite</a>` : ''}
         ${!rd.readonly && game.local_exists ? `<button type="button" class="btn btn-sm" data-open-folder="${esc(id)}" title="Open Local Folder">${icon('folder', 'icon-sm')} Folder</button>` : ''}
