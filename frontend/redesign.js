@@ -25,7 +25,6 @@ const rd = {
   history: null,
   staticSnapshot: null,
   staticExporting: false,
-  staticIncludeSummaries: false,
   detailCache: new Map(),
   devCache: new Map(),
   editPreview: null,
@@ -1976,8 +1975,7 @@ function renderMaintBackupTab() {
       </div>
       <div class="maint-card">
         <h3>Static Site Export</h3>
-        <p>Sync a read-only GitHub Pages snapshot of all archived games, reviews, covers, and avatars directly to the Pages repository.</p>
-        <label class="checkbox-inline"><input type="checkbox" data-static-summaries ${rd.staticIncludeSummaries ? 'checked' : ''} ${rd.staticExporting ? 'disabled' : ''}> Include game synopses</label>
+        <p>Sync a read-only snapshot of all archived games, synopses, reviews, covers, and avatars to the GitHub Pages repository.</p>
         <div class="maint-card-actions"><button type="button" class="btn btn-primary btn-sm" data-sync-static-site ${rd.staticExporting || !rd.games.length ? 'disabled' : ''}>${icon('refresh', 'icon-sm')} ${rd.staticExporting ? 'Syncing…' : 'Sync Static Site'}</button></div>
       </div>
     </div>
@@ -2022,7 +2020,7 @@ async function syncStaticSite() {
   try {
     const result = await rdApi('/api/maintenance/static-site', {
       method: 'POST',
-      body: { include_summaries: rd.staticIncludeSummaries },
+      body: { include_summaries: true },
     });
     rd.staticSnapshot = result.snapshot;
     notice('Static site synced');
@@ -2786,10 +2784,6 @@ async function submitGameEditorForm(form) {
 
 function handleRedesignChange(event) {
   const el = event.target;
-  if (el.hasAttribute('data-static-summaries')) {
-    rd.staticIncludeSummaries = el.checked;
-    return;
-  }
   if (el.matches('select') && el.form && (
     el.form.hasAttribute('data-ranking-form') ||
     el.form.hasAttribute('data-single-tag-form') ||
