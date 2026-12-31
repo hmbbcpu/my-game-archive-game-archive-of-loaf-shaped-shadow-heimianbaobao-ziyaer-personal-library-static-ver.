@@ -42,7 +42,7 @@ const DLSITE_ANCHORS = Object.freeze([
 ]);
 
 const ISSUE_LABELS = Object.freeze({
-  rating_recheck: 'DLsite Rating Recheck',
+  rating_recheck: 'DLsite Ratings & Tags Recheck',
   untracked_folder: 'Untracked Folder',
   missing_local_path: 'Missing Folder',
   missing_rj: 'Missing RJ Code',
@@ -312,12 +312,26 @@ function rdSplitGameTags(game) {
   if (formatTag) pushPrimary(formatTag);
   custom.forEach(pushPrimary);
 
-  const byCategoryAndName = (a, b) =>
+  // Use written reviews, not ratings. Smooth small samples with 10 prior reviews.
+  const tags = (game?.official_tags || []).filter(t => !t.hidden);
+  const votes = t => Math.max(0, Number(t.reviewer_count) || 0);
+  const reviews = Math.max(Number(game?.review_count) || 0, 0, ...tags.map(votes));
+  // Ten percentage point bands keep minor vote differences below category priority.
+  const weight = t => (t.is_official === false || t.is_official === 0 ? 0 : 10) +
+    Math.floor(10 * votes(t) / (reviews + 10));
+  const byCategoryAndName = (a, b) => weight(b) - weight(a) ||
     rdTagCategoryRank(a.category) - rdTagCategoryRank(b.category) || a.name.localeCompare(b.name, 'ja');
-  const secondary = (game?.official_tags || [])
-    .filter(t => !t.hidden)
-    .sort(byCategoryAndName);
+  const secondary = tags.sort(byCategoryAndName);
   return { primary, secondary };
+}
+
+function renderSecondaryTags(tags, limit = 5, label = false) {
+  const links = tags.map((t, i) => {
+    const count = Math.max(0, Number(t.reviewer_count) || 0);
+    const title = `${t.is_official === false || t.is_official === 0 ? 'Reviewer genre' : 'Official genre'}${count ? ` · ${count} reviewers` : ''}`;
+    return `<span${i >= limit ? ' class="secondary-tags-overflow" hidden' : ''}>${i ? ', ' : ''}<a href="${rdTagHref(t.id)}" title="${esc(title)}">${esc(t.name)}</a></span>`;
+  }).join('');
+  return `<span class="secondary-tags">${links}<span class="tag-line-suffix">${label ? ' <span class="dev-detail-lbl">/ tags</span>' : ''}${tags.length > limit ? ` <button type="button" class="tag-expand" data-expand-tags aria-expanded="false" aria-label="Show all ${tags.length} secondary tags" title="Show all ${tags.length} secondary tags">⊞</button>` : ''}</span></span>`;
 }
 
 function rdGameTags(g) {
@@ -543,7 +557,7 @@ function renderHomeView(params) {
   const recent = rdSortGames(rd.games, sortMode).slice(0, 12);
   const mustPlay = rdSortGames(rd.games.filter(g => rdDistinction(g)), 'score').slice(0, 6);
   const rated = rd.games.filter(g => g.score != null);
-  const reviewGames = rdSortGames(rd.games.filter(g => rd.notes[g.id]?.content), 'score').slice(0, 3);
+  const reviewGames = rdSortGames(rd.games.filter(g => rd.notes[g.id]?.content), 'date').slice(0, 3);
   const hotTags = rdVisibleTags().filter(t => t.game_count > 0).sort((a, b) => b.game_count - a.game_count).slice(0, 24);
   const avgScore = rdMean(rated.map(g => rdScore(g.score)));
 
@@ -945,9 +959,8 @@ function renderGameHeroPanels(game) {
   const hasTags = primaryTags.length > 0 || secondaryTags.length > 0;
   const tagsBlockHtml = hasTags
     ? `<div class="dev-detail-line dev-detail-tags">
-        ${primaryTags.length ? `<div class="dev-detail-tags-primary">${linkTags(primaryTags)}</div>` : ''}
-        ${secondaryTags.length ? `<div class="dev-detail-tags-secondary">${linkTags(secondaryTags)}</div>` : ''}
-        <span class="dev-detail-lbl">/ tags</span>
+        ${primaryTags.length ? `<div class="dev-detail-tags-primary">${linkTags(primaryTags)}${!secondaryTags.length ? ' <span class="dev-detail-lbl">/ tags</span>' : ''}</div>` : ''}
+        ${secondaryTags.length ? `<div class="dev-detail-tags-secondary">${renderSecondaryTags(secondaryTags, 5, true)}</div>` : ''}
       </div>`
     : `<div class="dev-detail-line"><span style="color:var(--ink-muted)">—</span> <span class="dev-detail-lbl">/ tags</span></div>`;
 
@@ -1283,7 +1296,7 @@ function renderRankScoreBox(kind, g, secondary) {
 
 function renderRankEntry({ g, rank }, by) {
   const { primary: primaryTags, secondary: allSecondary } = rdSplitGameTags(g);
-  const secondaryTags = allSecondary.slice(0, 8);
+  const secondaryTags = allSecondary;
   const linkList = arr => arr.map(t => `<a href="${rdTagHref(t.id)}">${esc(t.name)}</a>`).join(', ');
   const scoreOrder = by === 'dlsite' ? ['dlsite', 'score'] : ['score', 'dlsite'];
   const scoreBoxes = scoreOrder.filter(k => k === by || (k === 'score' ? g.score != null : g.dlsite_score != null))
@@ -1304,7 +1317,7 @@ function renderRankEntry({ g, rank }, by) {
           ${g.rj_code ? `<span class="meta-mono">· ${esc(g.rj_code)}</span>` : g.non_dl ? '<span>· Non-DLsite</span>' : ''}
         </div>
         ${primaryTags.length ? `<div class="rank-entry-tags-primary">${linkList(primaryTags)}</div>` : ''}
-        ${secondaryTags.length ? `<div class="rank-entry-tags-secondary">${linkList(secondaryTags)}</div>` : ''}
+        ${secondaryTags.length ? `<div class="rank-entry-tags-secondary">${renderSecondaryTags(secondaryTags)}</div>` : ''}
         <div class="rank-score-boxes">${scoreBoxes}</div>
         <div class="rank-entry-actions">
           ${g.dlsite_url ? `<a class="rank-icon-btn" href="${esc(g.dlsite_url)}" target="_blank" rel="noopener noreferrer" title="Open on DLsite" aria-label="Open on DLsite">${icon('external', 'icon-sm')}</a>` : ''}
@@ -1611,7 +1624,7 @@ function renderSingleTagView(id, params) {
 
 function renderReviewsView(params) {
   const q = (params.get('q') || '').trim();
-  const sort = params.get('sort') || 'score';
+  const sort = params.get('sort') || 'date';
   const games = rdSortGames(rd.games.filter(g => rd.notes[g.id]?.content && rdTextMatch([g.game_name, g.developer, rd.notes[g.id].content], q)), sort);
 
   return `<div class="reviews-view">
@@ -1812,7 +1825,7 @@ function renderEditView(params) {
 function renderJobBanners() {
   return Object.values(rd.jobs).map(job => {
     const pct = job.total ? Math.round((job.current / job.total) * 100) : 0;
-    const label = { stats: 'DLsite Batch Stats Sync', 'due-stats': 'DLsite Rating Recheck' }[job.action] || `DLsite Metadata Backfill (${job.phase || 'queued'})`;
+    const label = { stats: 'DLsite Batch Stats Sync', 'due-stats': 'DLsite Ratings & Tags Recheck', tags: 'DLsite Batch Tag Refresh' }[job.action] || `DLsite Metadata Backfill (${job.phase || 'queued'})`;
     const errCnt = Array.isArray(job.errors) ? job.errors.length : 0;
     return `<div class="job-banner">
       <div><strong>${esc(label)}</strong> · Status: <b>${esc(job.status)}</b> (${rdFmt(job.current)} / ${rdFmt(job.total)})${errCnt ? ` · ${errCnt} transient warnings` : ''}</div>
@@ -1833,7 +1846,7 @@ function renderMaintAuditTab(params) {
         <a class="tag-chip${!kindFilter ? ' is-active' : ''}" href="#maintenance?tab=audit">All <span class="tag-chip-count">${rd.issues.length}</span></a>
         ${Object.entries(groups).map(([k, n]) => `<a class="tag-chip${kindFilter === k ? ' is-active' : ''}" href="${esc(rdHref('maintenance', { tab: 'audit', kind: k }))}">${esc(ISSUE_LABELS[k] || k)} <span class="tag-chip-count">${n}</span></a>`).join('')}
       </div>
-      ${groups.rating_recheck && (!kindFilter || kindFilter === 'rating_recheck') ? `<button type="button" class="btn btn-sm btn-accent" data-start-job="due-stats">${icon('refresh', 'icon-sm')} Refresh due ratings (${rdFmt(groups.rating_recheck)})</button>` : ''}
+      ${groups.rating_recheck && (!kindFilter || kindFilter === 'rating_recheck') ? `<button type="button" class="btn btn-sm btn-accent" data-start-job="due-stats">${icon('refresh', 'icon-sm')} Refresh due ratings & tags (${rdFmt(groups.rating_recheck)})</button>` : ''}
       <button type="button" class="btn btn-sm btn-primary" data-maint-scan>${icon('refresh', 'icon-sm')} Rescan Folders</button>
     </div>
 
@@ -1885,6 +1898,11 @@ function renderMaintBatchTab() {
         <h3>Batch Refresh DLsite Ratings</h3>
         <p>Fast comma-batched refresh (30 RJs/request) for store user averages, rating counts, sales, wishlists, and 1–5★ breakdowns.</p>
         <div class="maint-card-actions"><button type="button" class="btn btn-sm" data-start-job="stats">${icon('chart', 'icon-sm')} Refresh Store Stats</button></div>
+      </div>
+      <div class="maint-card">
+        <h3>Batch Refresh DLsite Tags</h3>
+        <p>Refresh official and popular reviewer tags for all ${rdFmt(rjTotal)} DLsite entries. Keeps custom tags and hidden settings. Failed reviewer requests retain existing tags. Run again to retry.</p>
+        <div class="maint-card-actions"><button type="button" class="btn btn-sm" data-start-job="tags">${icon('refresh', 'icon-sm')} Refresh Tags</button></div>
       </div>
     </div>
   </div>`;
@@ -2337,6 +2355,16 @@ async function handleRedesignClick(event) {
   const btn = event.target.closest('button, a');
   if (!btn) return;
 
+  if (btn.hasAttribute('data-expand-tags')) {
+    const expanded = btn.getAttribute('aria-expanded') !== 'true';
+    btn.closest('.secondary-tags').querySelectorAll('.secondary-tags-overflow').forEach(el => { el.hidden = !expanded; });
+    btn.setAttribute('aria-expanded', String(expanded));
+    btn.textContent = expanded ? '⊟' : '⊞';
+    btn.title = expanded ? 'Show fewer tags' : 'Show all tags';
+    btn.setAttribute('aria-label', btn.title);
+    return;
+  }
+
   if (btn.hasAttribute('data-close-modal')) { event.preventDefault(); closeModal(); return; }
 
   if (btn.hasAttribute('data-sync-static-site')) {
@@ -2500,7 +2528,7 @@ async function handleMaintAndEditorButtons(btn) {
     const kind = btn.dataset.startJob;
     btn.disabled = true;
     try {
-      const url = kind === 'backfill' ? '/api/maintenance/backfill' : '/api/maintenance/refresh-stats';
+      const url = kind === 'tags' ? '/api/maintenance/refresh-tags' : kind === 'backfill' ? '/api/maintenance/backfill' : '/api/maintenance/refresh-stats';
       const res = await rdApi(url, { method: 'POST', body: kind === 'due-stats' ? { scope: 'due' } : {} });
       if (res.job) pollMaintenanceJob(res.job);
     } catch (err) { btn.disabled = false; notice(err.message, true); }

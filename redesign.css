@@ -368,11 +368,15 @@ mark.search-match { background: #fff3b0; color: inherit; padding: 0 1px; border-
 .dev-detail-line a { text-decoration: underline; text-underline-offset: 2px; }
 .dev-detail-line a:hover { color: var(--accent); }
 .dev-detail-tags { display: flex; flex-direction: column; gap: 3px; }
-.dev-detail-tags .dev-detail-lbl { margin-left: 0; font-size: 12px; }
+.dev-detail-tags .dev-detail-lbl { margin-left: 0; font-size: 13px; margin-left: 4px; }
 .dev-detail-tags-primary { font-size: 13px; color: var(--ink-primary); line-height: 1.45; }
 .dev-detail-tags-secondary { font-size: 12px; color: var(--ink-muted); line-height: 1.45; }
 .dev-detail-tags-secondary a { color: var(--ink-muted); }
 .dev-detail-tags-secondary a:hover { color: var(--accent); }
+.tag-line-suffix { white-space: nowrap; }
+.tag-expand { display: inline-flex; align-items: center; justify-content: center; padding: 0 2px; border: 0; background: transparent; color: var(--ink-muted); font-size: 16px; line-height: 1; vertical-align: baseline; }
+.tag-expand:hover, .tag-expand:focus-visible { color: var(--accent); }
+.secondary-tags a { text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .dev-notes-box { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); font-size: 12px; color: var(--ink-secondary); white-space: pre-wrap; }
 
 .dev-works-layout { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 34px; align-items: start; }
